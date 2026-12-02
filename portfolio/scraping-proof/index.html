@@ -1,0 +1,409 @@
+<title>Game Review Scraping Portfolio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column; a raw-request "record" beside the hero; sources as a three-up grid; samples as a tabbed table */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --ink: #131923;
+  --muted: #5a6577;
+  --line: #d8dee7;
+  --accent: #2b4bd1;
+  --accent-soft: #e4e9fb;
+  --pos: #2d7a58;
+  --neg: #bf5038;
+  --code-bg: #eef1f6;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #161b24; --ink: #e5e9f0; --muted: #98a3b5; --line: #29313f;
+    --accent: #8ea4ff; --accent-soft: #1e2744; --pos: #4fb487; --neg: #e2785f; --code-bg: #1b212c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #161b24; --ink: #e5e9f0; --muted: #98a3b5; --line: #29313f;
+  --accent: #8ea4ff; --accent-soft: #1e2744; --pos: #4fb487; --neg: #e2785f; --code-bg: #1b212c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+.wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 72px; padding-block: 56px 80px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 4.6vw, 3.1rem); font-weight: 800; line-height: 1.08; }
+h2 { font-size: clamp(1.45rem, 2.6vw, 1.85rem); font-weight: 800; line-height: 1.2; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); max-width: 62ch; font-size: 1.08rem; }
+section { display: grid; gap: 24px; min-width: 0; }
+.section-head { display: grid; gap: 8px; max-width: 68ch; }
+.section-head p { color: var(--muted); }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.hero-text { display: grid; gap: 20px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--font-mono); font-size: 0.8rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); }
+.hero-links { display: flex; flex-wrap: wrap; gap: 12px 24px; font-weight: 500; }
+.record { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.record-bar { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.method { color: var(--pos); font-weight: 500; }
+.record pre { margin: 0; padding: 16px; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.7; overflow-x: auto; color: var(--ink); white-space: pre; }
+.k { color: var(--accent); }
+.s { color: var(--pos); }
+.n { color: var(--neg); }
+
+/* Sources */
+.sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.source { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.source-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.tool { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 4px; }
+.source dl { margin: 0; display: grid; gap: 4px; }
+.source dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.source dd { margin: 0 0 8px; font-size: 0.92rem; }
+.source ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; }
+.source code { font-family: var(--font-mono); font-size: 0.85em; }
+
+/* Code excerpt */
+.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.code pre { margin: 0; padding: 20px; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.65; color: var(--ink); }
+.code .c { color: var(--muted); }
+.code-cap { font-size: 0.85rem; color: var(--muted); }
+
+/* Samples */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tab { font: 500 0.95rem var(--font-body); background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab:hover { color: var(--ink); }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.88rem; }
+th { text-align: left; font-family: var(--font-mono); font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+th.num { text-align: right; }
+td.nowrap { white-space: nowrap; font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+td.text { min-width: 320px; }
+.pill { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.pos { color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
+.pill.neg { color: var(--neg); background: color-mix(in srgb, var(--neg) 14%, transparent); }
+.pill.neutral { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.note { font-size: 0.85rem; color: var(--muted); }
+
+/* Pipeline */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
+.steps li { counter-increment: step; border-top: 2px solid var(--line); padding-top: 12px; display: grid; gap: 4px; min-width: 0; }
+.steps li::before { content: counter(step); font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.steps li:first-child { border-top-color: var(--accent); }
+.steps strong { font-weight: 600; }
+.steps span { font-size: 0.88rem; color: var(--muted); }
+
+/* Results */
+.results { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.bars { display: grid; gap: 14px; }
+.bar-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; }
+.bar-label { font-weight: 500; font-size: 0.92rem; }
+.bar { display: flex; height: 30px; border-radius: 5px; overflow: hidden; }
+.bar div { display: flex; align-items: center; padding: 0 10px; font-family: var(--font-mono); font-size: 0.78rem; color: #fff; font-variant-numeric: tabular-nums; }
+.bar .p { background: var(--pos); }
+.bar .ng { background: var(--neg); justify-content: flex-end; }
+.legend { display: flex; gap: 18px; font-size: 0.82rem; color: var(--muted); flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+.metric { display: grid; gap: 2px; }
+.metric b { font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.metric span { color: var(--muted); font-size: 0.9rem; }
+.panel hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
+
+/* Offer */
+.offer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.offer ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.limits li::marker { color: var(--muted); }
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+
+@media (max-width: 860px) {
+  .hero, .results, .offer { grid-template-columns: minmax(0, 1fr); }
+  .sources { grid-template-columns: minmax(0, 1fr); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wrap { gap: 56px; padding-block: 36px 64px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Web scraping portfolio · Python</p>
+      <h1>Player reviews from Steam, Reddit and YouTube, scraped into clean, analysis-ready data</h1>
+      <p class="lede">I built three Python scrapers to collect what players said about <em>Assassin's Creed Shadows</em>, cleaned the results into consistent tables, and used them for a validated sentiment analysis with charts and a dashboard.</p>
+      <div class="chips">
+        <span class="chip">requests</span><span class="chip">Selenium</span><span class="chip">pandas</span><span class="chip">PySpark</span><span class="chip">CSV / Excel</span>
+      </div>
+      <div class="hero-links">
+        <a href="https://github.com/AriesDjae/AnalizeSentiment-ACShadows" target="_blank" rel="noopener">View the code on GitHub →</a>
+        <a href="#samples">See sample data ↓</a>
+      </div>
+    </div>
+    <div class="record" aria-label="Example request and one scraped record">
+      <div class="record-bar"><span class="method">GET</span><span>store.steampowered.com/appreviews/3159330</span></div>
+<pre><span class="k">?json</span>=1&amp;<span class="k">filter</span>=all&amp;<span class="k">language</span>=english
+&amp;<span class="k">num_per_page</span>=100&amp;<span class="k">cursor</span>=<span class="s">"*"</span>
+
+<span class="c" style="color:var(--muted)"># → one cleaned row in steam_reviews.csv</span>
+{
+  <span class="k">"date"</span>:          <span class="s">"2025-03-20"</span>,
+  <span class="k">"comment"</span>:       <span class="s">"Good so far. This formula has been successful since Origins."</span>,
+  <span class="k">"helpful_votes"</span>: <span class="n">2</span>,
+  <span class="k">"recommended"</span>:   <span class="s">"Recommended"</span>
+}</pre>
+    </div>
+  </header>
+
+  <section aria-labelledby="sources-h">
+    <div class="section-head">
+      <p class="eyebrow">What was scraped</p>
+      <h2 id="sources-h">Three sources, three different scraping problems</h2>
+      <p>Each site needed its own approach: a JSON endpoint with cursor paging, a rate-limited search with nested replies, and a page that only loads comments as you scroll.</p>
+    </div>
+    <div class="sources">
+      <article class="source">
+        <div class="source-top"><h3>Steam</h3><span class="tool">requests</span></div>
+        <dl>
+          <dt>Fields</dt><dd>date, review text, helpful votes, recommended / not recommended</dd>
+          <dt>Period</dt><dd>Mar – Nov 2025</dd>
+        </dl>
+        <ul>
+          <li>Follows Steam's <code>cursor</code> page by page until no new reviews return</li>
+          <li>Removes duplicates by review ID, since Steam sometimes repeats a page</li>
+          <li>Up to 5 retries per request, with a pause between pages</li>
+          <li>UNIX timestamps converted to dates; line breaks removed so the CSV stays clean</li>
+        </ul>
+      </article>
+      <article class="source">
+        <div class="source-top"><h3>Reddit</h3><span class="tool">requests</span></div>
+        <dl>
+          <dt>Fields</dt><dd>date, post or comment text, score, type</dd>
+          <dt>Period</dt><dd>Dec 2024 – Dec 2025</dd>
+        </dl>
+        <ul>
+          <li>Searches several subreddits with several keywords in one run, no API key</li>
+          <li>Walks reply trees recursively to collect nested comments</li>
+          <li>On HTTP 429 it waits and retries; randomized delays between requests</li>
+          <li>Relevance filter keeps only on-topic, opinion-style text</li>
+        </ul>
+      </article>
+      <article class="source">
+        <div class="source-top"><h3>YouTube</h3><span class="tool">Selenium</span></div>
+        <dl>
+          <dt>Fields</dt><dd>posted time, comment text, like count, reply count, replies</dd>
+          <dt>Period</dt><dd>2025</dd>
+        </dl>
+        <ul>
+          <li>Drives a real browser and scrolls until no new comments load</li>
+          <li>Clicks "View replies" to expand each thread</li>
+          <li>Turns like counts such as "1.2K" or "1,2 rb" into numbers</li>
+          <li>Converts relative times like "3 days ago" into approximate dates</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="code-h">
+    <div class="section-head">
+      <p class="eyebrow">Code excerpt</p>
+      <h2 id="code-h">Paging through every review, without duplicates</h2>
+    </div>
+    <div class="code">
+<pre><span class="c"># scrapers/steam.py (simplified)</span>
+while True:
+    params["cursor"] = cursor
+    data = get_with_retries(url, params)          <span class="c"># 5 attempts, then stop cleanly</span>
+    reviews = data.get("reviews", [])
+    if not reviews:
+        break
+
+    new_on_page = 0
+    for r in reviews:
+        if r["recommendationid"] in seen_ids:     <span class="c"># Steam can repeat a page</span>
+            continue
+        seen_ids.add(r["recommendationid"])
+        new_on_page += 1
+        rows.append(clean_row(r))
+
+    next_cursor = data.get("cursor")
+    if not next_cursor or next_cursor == cursor or new_on_page == 0:
+        break                                     <span class="c"># no progress → finished</span>
+    cursor = next_cursor
+    time.sleep(1)                                 <span class="c"># be polite to the server</span></pre>
+    </div>
+    <p class="code-cap">Full scripts: <a href="https://github.com/AriesDjae/AnalizeSentiment-ACShadows/tree/main/scrapers" target="_blank" rel="noopener">scrapers/ on GitHub</a></p>
+  </section>
+
+  <section id="samples" aria-labelledby="samples-h">
+    <div class="section-head">
+      <p class="eyebrow">Sample output</p>
+      <h2 id="samples-h">What the delivered data looks like</h2>
+      <p>Rows taken at random from the scraped data. User IDs, usernames and channel names are removed before anything is shared.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Data source">
+      <button class="tab" role="tab" id="tab-steam" aria-selected="true" aria-controls="sample-panel" data-src="steam">Steam</button>
+      <button class="tab" role="tab" id="tab-reddit" aria-selected="false" aria-controls="sample-panel" data-src="reddit" tabindex="-1">Reddit</button>
+      <button class="tab" role="tab" id="tab-youtube" aria-selected="false" aria-controls="sample-panel" data-src="youtube" tabindex="-1">YouTube</button>
+    </div>
+    <div class="table-wrap" id="sample-panel" role="tabpanel" aria-labelledby="tab-steam">
+      <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+    </div>
+    <p class="note">Delivered as CSV and Excel, one sheet per source. Long comments are shortened on this page only.</p>
+  </section>
+
+  <section aria-labelledby="pipe-h">
+    <div class="section-head">
+      <p class="eyebrow">From raw data to insight</p>
+      <h2 id="pipe-h">The scraped data went through a full analysis pipeline</h2>
+    </div>
+    <ol class="steps">
+      <li><strong>Scrape</strong><span>Steam, Reddit, YouTube</span></li>
+      <li><strong>Clean</strong><span>Dedupe, fix dates, strip noise</span></li>
+      <li><strong>Filter</strong><span>Keep English text</span></li>
+      <li><strong>Label</strong><span>Lexicon sentiment in PySpark</span></li>
+      <li><strong>Report</strong><span>Topics, charts, Streamlit dashboard</span></li>
+    </ol>
+    <div class="results">
+      <div class="panel">
+        <h3>Sentiment by platform</h3>
+        <div class="bars" role="img" aria-label="Positive share: Steam 84%, Reddit 80%, YouTube 68%">
+          <div class="bar-row"><span class="bar-label">Steam</span><div class="bar"><div class="p" style="width:84%">84%</div><div class="ng" style="width:16%">16%</div></div></div>
+          <div class="bar-row"><span class="bar-label">Reddit</span><div class="bar"><div class="p" style="width:80%">80%</div><div class="ng" style="width:20%">20%</div></div></div>
+          <div class="bar-row"><span class="bar-label">YouTube</span><div class="bar"><div class="p" style="width:68%">68%</div><div class="ng" style="width:32%">32%</div></div></div>
+        </div>
+        <div class="legend"><span style="--sw: var(--pos)">Positive</span><span style="--sw: var(--neg)">Negative</span><span>Share of comments that carry sentiment</span></div>
+      </div>
+      <div class="panel">
+        <div class="metric"><b>90.6%</b><span>agreement with Steam's own Recommended / Not Recommended labels (macro-F1 0.835)</span></div>
+        <hr>
+        <p>Most negative reviews were about technical problems such as freezes, crashes and DirectX errors, not the core gameplay.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="offer-h">
+    <div class="section-head">
+      <p class="eyebrow">For your project</p>
+      <h2 id="offer-h">What you get</h2>
+    </div>
+    <div class="offer">
+      <div class="panel">
+        <h3>Included</h3>
+        <ul>
+          <li>Clean data in CSV or Excel, with consistent columns and readable dates</li>
+          <li>A reusable Python script you can run again for fresh data</li>
+          <li>Static sites and JavaScript-heavy sites with browser automation</li>
+          <li>Optional short analysis report with charts</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Limits</h3>
+        <ul class="limits">
+          <li>Public data only</li>
+          <li>No bypassing logins or captchas</li>
+          <li>Polite request rates that respect the site</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Project source: <a href="https://github.com/AriesDjae/AnalizeSentiment-ACShadows" target="_blank" rel="noopener">github.com/AriesDjae/AnalizeSentiment-ACShadows</a> · Muhammad Aries Djaenuri</footer>
+</div>
+
+<script>
+const SAMPLES = {"steam": [{"date": "2025-03-20", "comment": "Good so far. This formula has been successful since Origins.", "helpful_votes": 2, "recommended": "Recommended"}, {"date": "2025-03-20", "comment": "If you enjoyed even a sliver of the previous RPG's, this one is a no brainer so far. I will update as I progress. ~100hr Update: This game let's you live out the fantasies of being both a stealthy shinobi killing machine and a …", "helpful_votes": 1, "recommended": "Recommended"}, {"date": "2025-03-20", "comment": "First impressions are really good! Amazing visuals and physics make the world feel beatiful and alive (really more devs should focus on physics!), Fun gameplay and surprisingly great story telling! Btw. there is a bug with Nvidia …", "helpful_votes": 5, "recommended": "Recommended"}, {"date": "2025-03-20", "comment": "Currently 30 hours in, its actually a pretty solid game in my opinion. I do have a few nitpicks about the game but overall its a fun assassin's creed experience. The only downside is that Ubisoft stay afloat for a short while. - …", "helpful_votes": 3, "recommended": "Recommended"}, {"date": "2025-03-20", "comment": "The game was good. I'm bias though because I love every AC games. The music direction was weird in certain spots and some of the acting performance weren't the best. The game has been fun so far and that's all that matters.", "helpful_votes": 0, "recommended": "Recommended"}, {"date": "2025-03-21", "comment": "NPC behavior is straight out of 2005. Destroys the game play experience. Assasin's creed but stealth doesn't matter, what's the point?", "helpful_votes": 12, "recommended": "Not Recommended"}, {"date": "2025-03-22", "comment": "I forgot not to buy another one of ubisoft games,full off bugs can't progress through the story crashing every time after An eye for an eye mission and you can't progress....", "helpful_votes": 9, "recommended": "Not Recommended"}, {"date": "2025-03-24", "comment": "Just really boring, gameplay gets stale very quickly and the story is unoriginal and dry", "helpful_votes": 17, "recommended": "Not Recommended"}], "reddit": [{"date": "2025-01-06", "comment": "[Are you expecting AC Shadows?] Basically the title. We are just over a month away from release (don't think they'll delay it again, honestly.) This got me thinking that there's not much talk around the game, and Ubisoft really …", "score": 186, "type": "post"}, {"date": "2025-01-08", "comment": "Calling it the 'Assassin's Creed Shadows support studio' in the title feels like such unnecessary drama farming.", "score": 233, "type": "comment"}, {"date": "2025-01-10", "comment": "[Assassins' Creed Shadows Delayed] Assassins' creed Shadows was delayed yet again... Devs wrote \"As part of the renewed focus on gameplay quality and engaging Day-1 experiences, it has been decided to provide an additional month …", "score": 0, "type": "post"}, {"date": "2025-01-31", "comment": "[Best preview/review footage on ac shadows?] Simple question really. The two best reviews I watched were Thatboyaqua’s review and Andy reloads because they had the best footage and are actually good at games. Boomsticks video on …", "score": 26, "type": "post"}, {"date": "2025-03-03", "comment": "Idk, I think I've been over assassin's creed. Even if Shadows is a great game... Been there, done that. You know? The climbing and combat was what made the assassin's creed games stand out in the ezio trilogy (not to mention the …", "score": 26, "type": "comment"}, {"date": "2025-03-19", "comment": "My (spoiler free) thoughts on the game after playing for 30ish hours: [https://youtu.be/\\_pu6WIIJ7Rk](https://youtu.be/_pu6WIIJ7Rk) \"AC Shadows finally takes us to feudal era Japan via the team that created AC Odyssey. But if you …", "score": 154, "type": "comment"}, {"date": "2025-03-20", "comment": "I've only finished the prologue really but if Junjiro comes back later in the game a la Phoibe style there will be an incredible amount of tears Beside that I love the differences in play already even if I am struggling as …", "score": 33, "type": "comment"}, {"date": "2025-03-21", "comment": "Only about 3 hours in. Just got out of the prologue and have started exploring the open world. One thing that has really surprised me are the characters. I really enjoy the cast. The writers do a great job humanizing everyone in …", "score": 8, "type": "comment"}], "youtube": [{"posted": "7 bulan yang lalu", "comment": "I can't wait for Assassin's Creed Jerusalem! Jesus and his 12 deciples will be apart of the order of Assassins slaying the Romans!", "like_count": 0, "reply_count": 0}, {"posted": "7 bulan yang lalu", "comment": "Don't waste a penny on this POS. EVERY SINGLE UBISOFT GAME IS THE EXACT SAME THING. Ubisoft needs to not exist.", "like_count": 1, "reply_count": 0}, {"posted": "2 bulan yang lalu", "comment": "I picked it up and didn’t keep playing. Main problem I had was I would eliminate a group and it wasn’t showing anything. Kept adding another group with no real explanation. Still a fun game but the story didn’t grab me", "like_count": 0, "reply_count": 0}, {"posted": "8 bulan yang lalu (diedit)", "comment": "This game is boutta change my life and I will tolerate no hate for this game", "like_count": 4, "reply_count": 5}, {"posted": "5 bulan yang lalu", "comment": "The AC franchise really has gone down hill, we've waited for Japan for ages n this is what we get? \"Just fine\"?... I shall continue to regard Ghost of Tsushima as AC Japan. It had everything we hoped we'd get from AC, incredible …", "like_count": 0, "reply_count": 0}, {"posted": "8 bulan yang lalu", "comment": "I dont understand how the first 3-4 games have such solid characters and writing and yet these 2 characters who are supposed to be the selling points are as flat as cardboard", "like_count": 221, "reply_count": 0}, {"posted": "1 bulan yang lalu", "comment": "Why cant i reply to the top comment? Man, Youtube sucks more and more. Shadow bans, AI altered uploads, etc.. Where does this lead?", "like_count": 0, "reply_count": 0}, {"posted": "7 bulan yang lalu (diedit)", "comment": "Loving this game. Haters gonna hate. Tip: go through the main story quests until you get to build your home and get the building that gives you more xp then go back for side quests.", "like_count": 3, "reply_count": 0}]};
+const COLS = {
+  steam: [["date", "Date", "nowrap"], ["comment", "Review", "text"], ["helpful_votes", "Helpful", "num"], ["recommended", "Verdict", "pill"]],
+  reddit: [["date", "Date", "nowrap"], ["type", "Type", "pill"], ["comment", "Text", "text"], ["score", "Score", "num"]],
+  youtube: [["posted", "Posted", "nowrap"], ["comment", "Comment", "text"], ["like_count", "Likes", "num"], ["reply_count", "Replies", "num"]],
+};
+const thead = document.getElementById("thead");
+const tbody = document.getElementById("tbody");
+const panel = document.getElementById("sample-panel");
+const tabs = [...document.querySelectorAll(".tab")];
+
+function pillClass(v) {
+  if (v === "Recommended") return "pos";
+  if (v === "Not Recommended") return "neg";
+  return "neutral";
+}
+
+function render(src) {
+  const cols = COLS[src];
+  thead.replaceChildren();
+  tbody.replaceChildren();
+  const hr = document.createElement("tr");
+  for (const [, label, kind] of cols) {
+    const th = document.createElement("th");
+    th.textContent = label;
+    if (kind === "num") th.className = "num";
+    hr.append(th);
+  }
+  thead.append(hr);
+  for (const row of SAMPLES[src]) {
+    const tr = document.createElement("tr");
+    for (const [key, , kind] of cols) {
+      const td = document.createElement("td");
+      const v = row[key];
+      if (kind === "pill") {
+        const s = document.createElement("span");
+        s.className = "pill " + pillClass(v);
+        s.textContent = v;
+        td.append(s);
+      } else {
+        td.className = kind;
+        td.textContent = kind === "num" ? Number(v).toLocaleString("en-US") : v;
+      }
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+}
+
+function select(tab) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+  }
+  panel.setAttribute("aria-labelledby", tab.id);
+  render(tab.dataset.src);
+}
+
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => select(t));
+  t.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    const next = tabs[(i + d + tabs.length) % tabs.length];
+    next.focus();
+    select(next);
+  });
+});
+render("steam");
+</script>
